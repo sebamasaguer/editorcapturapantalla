@@ -70,7 +70,7 @@ def _draw_obj(ctx, o):
         ctx.move_to(x1, y1)
         for d in (math.pi - 0.45, math.pi + 0.45):
             ctx.line_to(x1 + math.cos(ang + d) * head, y1 + math.sin(ang + d) * head)
-            ctx.line_to(x1, y1)
+        ctx.close_path()
         ctx.fill()
     ctx.restore()
 

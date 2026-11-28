@@ -51,6 +51,12 @@ class RenderTests(unittest.TestCase):
         d.add(Obj(kind="text", points=[(5, 5)], text=""))
         export(d)
 
+    def test_arrow_head_is_filled(self):
+        d = make()
+        d.add(Obj(kind="arrow", points=[(5, 40), (90, 40)], color=(0, 0.6, 0, 1), width=3))
+        px = export(d).getpixel((82, 43))  # dentro de la cabeza, fuera del cuerpo
+        self.assertNotEqual(px[:3], (255, 255, 255))
+
     def test_arrow_and_pen_do_not_raise(self):
         d = make()
         d.add(Obj(kind="arrow", points=[(5, 5), (60, 60)]))
