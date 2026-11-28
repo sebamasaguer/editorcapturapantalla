@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Editor de capturas
+Comment=Anota capturas de pantalla: texto, resaltador, flechas, recorte y capas
+Exec=python3 -m capturapantalla %f
+Path=@DIR@
+Icon=applications-graphics
+Terminal=false
+Categories=Graphics;
+MimeType=image/png;image/jpeg;image/webp;image/bmp;
+StartupWMClass=ar.capturapantalla.Editor
