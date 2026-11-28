@@ -3,7 +3,7 @@ import tempfile
 import time
 import unittest
 from PIL import Image
-from capturapantalla.files import load_image, suggest_save_path, latest_capture
+from capturapantalla.files import load_image, suggest_save_path, latest_capture, ensure_png_path
 
 
 def png(path):
@@ -57,6 +57,27 @@ class FilesTests(unittest.TestCase):
     def test_latest_capture_empty_or_missing_dir_returns_none(self):
         self.assertIsNone(latest_capture(self.d))
         self.assertIsNone(latest_capture(os.path.join(self.d, "nada")))
+
+    def test_ensure_png_path(self):
+        self.assertEqual(ensure_png_path("/x/a"), "/x/a.png")
+        self.assertEqual(ensure_png_path("/x/a.PNG"), "/x/a.PNG")
+        self.assertEqual(ensure_png_path("/x/a.jpg"), "/x/a.png")
+        self.assertEqual(ensure_png_path("/x/a.v2"), "/x/a.v2.png")
+
+    def test_default_folders_ignore_generic_pictures(self):
+        home = os.path.join(self.d, "home")
+        os.makedirs(os.path.join(home, "Imágenes"))
+        png(os.path.join(home, "Imágenes", "foto.png"))
+        old = os.environ.get("HOME")
+        os.environ["HOME"] = home
+        try:
+            self.assertIsNone(latest_capture())
+            os.makedirs(os.path.join(home, "Imágenes", "Capturas de pantalla"))
+            c = os.path.join(home, "Imágenes", "Capturas de pantalla", "c.png")
+            png(c)
+            self.assertEqual(latest_capture(), c)
+        finally:
+            os.environ["HOME"] = old
 
 
 if __name__ == "__main__":

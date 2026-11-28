@@ -19,7 +19,7 @@ class AddObj(Command):
         self.index = None
 
     def apply(self, doc):
-        self.index = doc.add(self.obj)
+        self.index = doc.add(copy.deepcopy(self.obj))
         return True
 
     def revert(self, doc):

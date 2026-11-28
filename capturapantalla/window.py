@@ -10,7 +10,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from .canvas import Canvas  # noqa: E402
-from .files import load_image, suggest_save_path  # noqa: E402
+from .files import ensure_png_path, load_image, suggest_save_path  # noqa: E402
 from .history import (  # noqa: E402
     History, RemoveObj, ReorderLayer, ResizeImage, SetVisible,
 )
@@ -377,15 +377,35 @@ class EditorWindow(Gtk.ApplicationWindow):
                 f = d.save_finish(res)
             except GLib.Error:
                 return
-            p = f.get_path()
-            if not p.lower().endswith(".png"):
-                p += ".png"
-            try:
-                export_png(self.doc, p)
-            except Exception as e:  # noqa: BLE001
-                alert(self, "No se pudo guardar", str(e))
+            chosen = f.get_path()
+            p = ensure_png_path(chosen)
+            if p != chosen and os.path.exists(p):
+                # El diálogo no confirmó este nombre: pedir confirmación aquí.
+                ask = Gtk.AlertDialog()
+                ask.set_message(f"{os.path.basename(p)} ya existe")
+                ask.set_detail("¿Quieres reemplazarlo?")
+                ask.set_buttons(["Cancelar", "Reemplazar"])
+                ask.set_cancel_button(0)
+                ask.set_default_button(0)
+
+                def answered(a, r):
+                    try:
+                        if a.choose_finish(r) == 1:
+                            self._write_png(p)
+                    except GLib.Error:
+                        pass
+
+                ask.choose(self, None, answered)
+                return
+            self._write_png(p)
 
         dlg.save(self, None, done)
+
+    def _write_png(self, path):
+        try:
+            export_png(self.doc, path)
+        except Exception as e:  # noqa: BLE001
+            alert(self, "No se pudo guardar", str(e))
 
     def copy_to_clipboard(self):
         import cairo

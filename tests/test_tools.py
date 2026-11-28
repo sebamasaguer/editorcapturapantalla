@@ -74,6 +74,21 @@ class ToolTests(unittest.TestCase):
         h.undo()
         self.assertEqual(d.objects[0].points[1], (50, 50))
 
+    def test_handle_grab_area_scales_with_zoom(self):
+        d, h, s = make()
+        drag(RectTool(d, h, s), (10, 10), (50, 50))
+        sel = SelectTool(d, h, s)
+        sel.press(30, 10); sel.release(30, 10)
+        bx1, by1 = d.objects[0].bounds()[2:]
+        sel.zoom = 1.0
+        drag(sel, (bx1 + 30, by1), (bx1 + 60, by1))  # lejos de la manija a zoom 1
+        self.assertEqual(d.objects[0].points[1], (50, 50))
+        sel2 = SelectTool(d, h, s)
+        sel2.selected = 0
+        sel2.zoom = 0.2  # manija de ~50 px de imagen
+        drag(sel2, (bx1 + 30, by1), (bx1 + 60, by1))
+        self.assertGreater(d.objects[0].points[1][0], 50)
+
     def test_select_on_empty_area_deselects(self):
         d, h, s = make()
         drag(RectTool(d, h, s), (10, 10), (50, 50))

@@ -1,7 +1,7 @@
 import unittest
 from PIL import Image
 from capturapantalla.model import Document, Obj
-from capturapantalla.history import (History, AddObj, CropImage, ResizeImage)
+from capturapantalla.history import (History, AddObj, CropImage, ResizeImage, ResizeObj)
 
 
 def make():
@@ -72,6 +72,31 @@ class HistoryTests(unittest.TestCase):
         h.undo()
         self.assertEqual(d.base.size, (200, 100))
         self.assertEqual(d.objects[0].points, [(10, 10), (20, 20)])
+
+    def test_redo_after_crop_undo_places_objects_correctly(self):
+        d = Document(Image.new("RGBA", (200, 200), "white"))
+        h = History(d)
+        h.execute(AddObj(rect(100, 100, 150, 150)))
+        h.execute(CropImage((50, 50, 200, 200)))
+        h.undo(); h.undo(); h.redo(); h.redo()
+        self.assertEqual(d.objects[0].points, [(50, 50), (100, 100)])
+
+    def test_redo_after_resize_undo_places_objects_correctly(self):
+        d = Document(Image.new("RGBA", (200, 200), "white"))
+        h = History(d)
+        h.execute(AddObj(rect(10, 10, 20, 20)))
+        h.execute(ResizeImage(100, 100))
+        h.undo(); h.undo(); h.redo(); h.redo()
+        self.assertEqual(d.objects[0].points, [(5, 5), (10, 10)])
+
+    def test_resize_obj_undo_redo_undo_is_stable(self):
+        d, h = make()
+        h.execute(AddObj(rect(10, 10, 20, 20)))
+        h.execute(ResizeObj(0, 2, 2))
+        h.undo(); h.redo(); h.undo()
+        self.assertEqual(d.objects[0].points, [(10, 10), (20, 20)])
+        h.redo()
+        self.assertEqual(d.objects[0].points, [(10, 10), (30, 30)])
 
 
 if __name__ == "__main__":

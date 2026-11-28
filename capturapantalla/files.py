@@ -7,8 +7,6 @@ EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 DEFAULT_FOLDERS = (
     "~/Imágenes/Capturas de pantalla",
     "~/Pictures/Screenshots",
-    "~/Imágenes",
-    "~/Pictures",
 )
 
 
@@ -30,6 +28,16 @@ def suggest_save_path(original: str) -> str:
         cand = f"{base}-editada-{n}.png"
         n += 1
     return cand
+
+
+def ensure_png_path(path: str) -> str:
+    """Fuerza la extensión .png (reemplazando otra extensión de imagen)."""
+    base, ext = os.path.splitext(path)
+    if ext.lower() == ".png":
+        return path
+    if ext.lower() in EXTS:
+        return base + ".png"
+    return path + ".png"
 
 
 def _newest_in(folder: str):

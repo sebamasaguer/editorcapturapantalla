@@ -9,7 +9,19 @@ gi.require_version("PangoCairo", "1.0")
 from gi.repository import Pango, PangoCairo  # noqa: E402
 
 
+_cache = {"img": None, "surf": None}
+
+
 def pil_to_surface(img) -> cairo.ImageSurface:
+    """Convierte la imagen base; reutiliza la superficie mientras sea el mismo objeto."""
+    if _cache["img"] is img:
+        return _cache["surf"]
+    surf = _convert(img)
+    _cache["img"], _cache["surf"] = img, surf
+    return surf
+
+
+def _convert(img) -> cairo.ImageSurface:
     img = img.convert("RGBA")
     w, h = img.size
     r, g, b, a = img.split()

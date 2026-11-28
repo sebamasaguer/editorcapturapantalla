@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from PIL import Image
 from capturapantalla.model import Document, Obj
-from capturapantalla.render import export_png
+from capturapantalla.render import export_png, pil_to_surface
 
 
 def export(doc):
@@ -63,6 +63,12 @@ class RenderTests(unittest.TestCase):
         d.add(Obj(kind="pen", points=[(5, 5), (10, 20), (30, 25)]))
         d.add(Obj(kind="pen", points=[(5, 5)]))  # un solo punto
         export(d)
+
+    def test_surface_is_cached_per_image(self):
+        a = Image.new("RGBA", (10, 10), "white")
+        b = Image.new("RGBA", (10, 10), "black")
+        self.assertIs(pil_to_surface(a), pil_to_surface(a))
+        self.assertIsNot(pil_to_surface(a), pil_to_surface(b))
 
 
 if __name__ == "__main__":

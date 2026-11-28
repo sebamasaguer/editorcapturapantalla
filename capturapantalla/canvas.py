@@ -7,7 +7,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
 from .render import render, _draw_obj  # noqa: E402
-from .tools import HANDLE_RADIUS, SelectTool  # noqa: E402
+from .tools import SelectTool  # noqa: E402
 
 
 class Canvas(Gtk.DrawingArea):
@@ -39,6 +39,8 @@ class Canvas(Gtk.DrawingArea):
 
     def set_zoom(self, z):
         self.zoom = min(8.0, max(0.05, z))
+        if self.tool:
+            self.tool.zoom = self.zoom
         self.update_size()
 
     def fit(self, avail_w, avail_h):
@@ -47,6 +49,7 @@ class Canvas(Gtk.DrawingArea):
 
     def set_tool(self, tool):
         self.tool = tool
+        tool.zoom = self.zoom
         self.queue_draw()
 
     def _on_scroll(self, ctrl, dx, dy):
@@ -62,6 +65,7 @@ class Canvas(Gtk.DrawingArea):
     def _on_begin(self, g, x, y):
         self._start = (x, y)
         if self.tool:
+            self.tool.zoom = self.zoom
             self.tool.press(*self._img(x, y))
         self.queue_draw()
 
@@ -106,7 +110,8 @@ class Canvas(Gtk.DrawingArea):
                 ctx.rectangle(x0, y0, x1 - x0, y1 - y0)
                 ctx.stroke()
                 ctx.set_dash([])
-                ctx.rectangle(x1 - HANDLE_RADIUS / 2, y1 - HANDLE_RADIUS / 2, HANDLE_RADIUS, HANDLE_RADIUS)
+                r = self.tool.handle_radius
+                ctx.rectangle(x1 - r / 2, y1 - r / 2, r, r)
                 ctx.set_source_rgba(1, 1, 1, 1)
                 ctx.fill_preserve()
                 ctx.set_source_rgba(0.2, 0.5, 1, 1)

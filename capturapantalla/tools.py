@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from .history import AddObj, CropImage, MoveObj, ResizeObj
 from .model import Obj
 
-HANDLE_RADIUS = 8.0  # en píxeles de imagen
+HANDLE_PX = 10.0  # radio de la manija en píxeles de pantalla
 
 
 @dataclass
@@ -147,7 +147,12 @@ class SelectTool(Tool):
     def __init__(self, doc, history, style, on_change=None):
         super().__init__(doc, history, style, on_change)
         self.selected = None
+        self.zoom = 1.0  # lo fija el lienzo; la manija mide HANDLE_PX en pantalla
         self._mode = None
+
+    @property
+    def handle_radius(self):
+        return HANDLE_PX / max(self.zoom, 0.01)
 
     def select(self, index):
         self.selected = index
@@ -157,7 +162,8 @@ class SelectTool(Tool):
         if self.selected is None or self.selected >= len(self.doc.objects):
             return False
         bx1, by1 = self.doc.objects[self.selected].bounds()[2:]
-        return abs(x - bx1) <= HANDLE_RADIUS and abs(y - by1) <= HANDLE_RADIUS
+        r = self.handle_radius
+        return abs(x - bx1) <= r and abs(y - by1) <= r
 
     def press(self, x, y):
         self._start = (x, y)
