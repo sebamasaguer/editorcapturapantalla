@@ -1,0 +1,31 @@
+/* Estilos del editor; usa colores del tema para funcionar en claro y oscuro. */
+.tool-palette {
+  padding: 8px 6px;
+  border-right: 1px solid alpha(currentColor, 0.12);
+}
+.tool-palette button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 8px;
+}
+.options-bar {
+  padding: 6px 12px;
+  border-top: 1px solid alpha(currentColor, 0.12);
+}
+.options-bar .option-label {
+  opacity: 0.7;
+  font-size: 0.9em;
+}
+.layers-panel {
+  border-left: 1px solid alpha(currentColor, 0.12);
+}
+.layers-panel .layers-title {
+  padding: 10px 12px 6px 12px;
+}
+.layer-row {
+  padding: 2px 4px;
+}
+.canvas-area {
+  background-color: @view_bg_color;
+}
