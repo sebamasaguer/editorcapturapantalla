@@ -8,6 +8,11 @@ La captura la sigue haciendo GNOME; esto es para editarla después.
     python3 -m capturapantalla                 # abre la última captura de ~/Imágenes/Capturas de pantalla
     python3 -m capturapantalla ruta/imagen.png # abre un archivo
 
+Interfaz: cabecera con deshacer/rehacer, nombre del archivo, zoom, abrir, copiar y guardar
+(el menú ⋮ tiene "Tamaño de la imagen…"); paleta vertical de herramientas a la izquierda;
+barra de opciones bajo el lienzo que muestra solo lo que usa la herramienta activa
+(color, grosor o tamaño de fuente); panel de capas a la derecha. Sigue el tema claro/oscuro del sistema.
+
 Herramientas: seleccionar/mover/redimensionar (manija inferior derecha), texto,
 resaltador, lápiz, flecha, rectángulo y recorte. Cada objeto es una capa editable
 (mostrar/ocultar, subir/bajar, borrar). Ctrl+rueda = zoom.
