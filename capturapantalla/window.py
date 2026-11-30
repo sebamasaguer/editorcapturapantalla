@@ -141,7 +141,7 @@ class EditorWindow(Adw.ApplicationWindow):
         return None
 
     def _build_palette(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.START)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.add_css_class("tool-palette")
         first = None
         self._tool_buttons = {}
@@ -195,10 +195,16 @@ class EditorWindow(Adw.ApplicationWindow):
 
     def _build_layers(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, width_request=260)
-        title = Gtk.Label(label="Capas", xalign=0, margin_start=8, margin_top=6, margin_bottom=6)
+        box.add_css_class("layers-panel")
+        title = Gtk.Label(label="Capas", xalign=0)
         title.add_css_class("heading")
+        title.add_css_class("layers-title")
         box.append(title)
         self.layers = Gtk.ListBox()
+        self.layers.add_css_class("navigation-sidebar")
+        placeholder = Gtk.Label(label="Sin capas todavía", margin_top=24, margin_bottom=24)
+        placeholder.add_css_class("dim-label")
+        self.layers.set_placeholder(placeholder)
         self.layers.connect("row-selected", self._on_row_selected)
         sw = Gtk.ScrolledWindow(vexpand=True)
         sw.set_child(self.layers)
@@ -308,20 +314,21 @@ class EditorWindow(Adw.ApplicationWindow):
             o = self.doc.objects[i]
             row = Gtk.ListBoxRow()
             row.idx = i
-            h = Gtk.Box(spacing=4, margin_start=6, margin_end=6, margin_top=3, margin_bottom=3)
-            eye = Gtk.CheckButton()
-            eye.set_active(o.visible)
-            eye.set_tooltip_text("Mostrar/ocultar")
+            row.add_css_class("layer-row")
+            h = Gtk.Box(spacing=2)
+            eye = Gtk.ToggleButton(active=o.visible, tooltip_text="Mostrar/ocultar")
+            eye.add_css_class("flat")
+            eye.set_icon_name("view-reveal-symbolic" if o.visible else "view-conceal-symbolic")
             eye.connect("toggled", lambda b, i=i: self._exec(SetVisible(i, b.get_active())))
             h.append(eye)
             label = o.name or KIND_ES.get(o.kind, o.kind)
             if o.kind == "text":
                 label += f": {o.text.strip().splitlines()[0][:18]}" if o.text.strip() else ""
             h.append(Gtk.Label(label=label, xalign=0, hexpand=True, ellipsize=3))
-            for txt, cmd in (("▲", lambda i=i: self._reorder(i, i + 1)),
-                             ("▼", lambda i=i: self._reorder(i, i - 1)),
-                             ("✕", lambda i=i: self._remove(i))):
-                b = Gtk.Button(label=txt)
+            for icon, tip, cmd in (("go-up-symbolic", "Subir", lambda i=i: self._reorder(i, i + 1)),
+                                   ("go-down-symbolic", "Bajar", lambda i=i: self._reorder(i, i - 1)),
+                                   ("user-trash-symbolic", "Eliminar", lambda i=i: self._remove(i))):
+                b = Gtk.Button(icon_name=icon, tooltip_text=tip)
                 b.add_css_class("flat")
                 b.connect("clicked", lambda _b, cmd=cmd: cmd())
                 h.append(b)
