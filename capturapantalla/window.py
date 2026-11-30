@@ -8,7 +8,7 @@ import PIL.Image
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from .canvas import Canvas  # noqa: E402
 from .files import ensure_png_path, load_image, suggest_save_path  # noqa: E402
@@ -74,6 +74,7 @@ class EditorWindow(Adw.ApplicationWindow):
         self._set_tool("select")
         self.canvas.fit(900, 600)
         self._on_zoom(self.canvas.zoom)
+        self.on_change()
 
     # --- construcción ---
     def _title(self):
@@ -93,13 +94,13 @@ class EditorWindow(Adw.ApplicationWindow):
     def _build_header(self):
         header = Adw.HeaderBar()
         self.undo_btn = self._icon_btn("edit-undo-symbolic", self.undo, "Deshacer (Ctrl+Z)")
-        self.redo_btn = self._icon_btn("edit-redo-symbolic", self.redo, "Rehacer (Ctrl+Mayús+Z)")
+        self.redo_btn = self._icon_btn("edit-redo-symbolic", self.redo, "Rehacer (Ctrl+Mayús+Z o Ctrl+Y)")
         undo_box = Gtk.Box(css_classes=["linked"])
         undo_box.append(self.undo_btn)
         undo_box.append(self.redo_btn)
         header.pack_start(undo_box)
 
-        self.title_label = Gtk.Label(label=self._file_name(), ellipsize=3, max_width_chars=40)
+        self.title_label = Gtk.Label(label=self._file_name(), ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
         self.title_label.add_css_class("heading")
         header.set_title_widget(self.title_label)
 
@@ -316,15 +317,15 @@ class EditorWindow(Adw.ApplicationWindow):
             row.idx = i
             row.add_css_class("layer-row")
             h = Gtk.Box(spacing=2)
-            eye = Gtk.ToggleButton(active=o.visible, tooltip_text="Mostrar/ocultar")
+            eye = Gtk.Button(tooltip_text="Mostrar/ocultar",
+                             icon_name="view-reveal-symbolic" if o.visible else "view-conceal-symbolic")
             eye.add_css_class("flat")
-            eye.set_icon_name("view-reveal-symbolic" if o.visible else "view-conceal-symbolic")
-            eye.connect("toggled", lambda b, i=i: self._exec(SetVisible(i, b.get_active())))
+            eye.connect("clicked", lambda _b, i=i, vis=o.visible: self._exec(SetVisible(i, not vis)))
             h.append(eye)
             label = o.name or KIND_ES.get(o.kind, o.kind)
             if o.kind == "text":
                 label += f": {o.text.strip().splitlines()[0][:18]}" if o.text.strip() else ""
-            h.append(Gtk.Label(label=label, xalign=0, hexpand=True, ellipsize=3))
+            h.append(Gtk.Label(label=label, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END))
             for icon, tip, cmd in (("go-up-symbolic", "Subir", lambda i=i: self._reorder(i, i + 1)),
                                    ("go-down-symbolic", "Bajar", lambda i=i: self._reorder(i, i - 1)),
                                    ("user-trash-symbolic", "Eliminar", lambda i=i: self._remove(i))):
