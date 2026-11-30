@@ -3,10 +3,26 @@
 Editor simple tipo Paint para anotar capturas de pantalla en Ubuntu (GTK4 + Cairo).
 La captura la sigue haciendo GNOME; esto es para editarla después.
 
-## Requisitos
+## Instalación
 
-Python 3 con PyGObject, GTK 4 y libadwaita (`gir1.2-adw-1`), Pillow y pycairo.
-En Ubuntu: `sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-pil python3-gi-cairo`.
+Pensado para Ubuntu con GNOME. Necesita Python 3, PyGObject, GTK 4, libadwaita, Pillow y pycairo.
+
+1. Instalar las dependencias:
+
+       sudo apt install git python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 python3-pil
+
+2. Clonar el repositorio:
+
+       git clone https://github.com/sebamasaguer/editorcapturapantalla.git
+       cd editorcapturapantalla
+
+3. Probarlo e instalar el lanzador:
+
+       python3 -m capturapantalla    # abre la última captura
+       ./install.sh                  # agrega "Editor de capturas" al menú de aplicaciones
+
+El lanzador aparece como "Editor de capturas" en el menú de aplicaciones y en "Abrir con…" de las imágenes.
+`install.sh` guarda la ruta absoluta de la carpeta clonada: si la mueves, vuelve a ejecutarlo.
 
 ## Uso
 
@@ -27,12 +43,6 @@ Ctrl+C copiar al portapapeles · Ctrl+O abrir · Supr borrar la capa seleccionad
 Ctrl+Enter confirma el cuadro de texto.
 
 Guardar nunca pisa el original: propone `nombre-editada.png`.
-
-## Instalar el lanzador
-
-    ./install.sh
-
-Aparece como "Editor de capturas" en el menú de aplicaciones y en "Abrir con…" de las imágenes.
 
 ## Atajo de teclado para abrir la última captura
 
