@@ -9,11 +9,11 @@ TOOL_LABELS = {
 
 # Candidatos de icono simbólico por herramienta, en orden de preferencia.
 TOOL_ICONS = {
-    "select": ("cursor-arrow-symbolic", "input-mouse-symbolic", "edit-select-all-symbolic"),
+    "select": ("tool-select-symbolic", "cursor-arrow-symbolic", "input-mouse-symbolic", "edit-select-all-symbolic"),
     "text": ("insert-text-symbolic", "format-text-bold-symbolic", "font-x-generic-symbolic"),
     "highlight": ("marker-symbolic", "format-text-underline-symbolic", "edit-select-all-symbolic"),
     "pen": ("document-edit-symbolic", "applications-graphics-symbolic", "edit-symbolic"),
-    "arrow": ("go-next-symbolic", "pan-end-symbolic", "media-seek-forward-symbolic"),
+    "arrow": ("tool-arrow-symbolic", "go-next-symbolic", "pan-end-symbolic", "media-seek-forward-symbolic"),
     "rect": ("checkbox-symbolic", "view-fullscreen-symbolic", "window-new-symbolic"),
     "crop": ("edit-cut-symbolic", "image-crop-symbolic", "view-restore-symbolic"),
 }

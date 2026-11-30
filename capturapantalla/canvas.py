@@ -16,6 +16,7 @@ class Canvas(Gtk.DrawingArea):
         self.doc = doc
         self.tool = None
         self.zoom = 1.0
+        self.on_zoom = None
         self.set_draw_func(self._draw)
 
         drag = Gtk.GestureDrag()
@@ -42,6 +43,8 @@ class Canvas(Gtk.DrawingArea):
         if self.tool:
             self.tool.zoom = self.zoom
         self.update_size()
+        if self.on_zoom:
+            self.on_zoom(self.zoom)
 
     def fit(self, avail_w, avail_h):
         w, h = self.doc.base.size

@@ -7,7 +7,8 @@ import PIL.Image
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from .canvas import Canvas  # noqa: E402
 from .files import ensure_png_path, load_image, suggest_save_path  # noqa: E402
@@ -15,16 +16,13 @@ from .history import (  # noqa: E402
     History, RemoveObj, ReorderLayer, ResizeImage, SetVisible,
 )
 from .model import Document  # noqa: E402
+from .options import TOOL_ICONS, TOOL_LABELS, TOOL_NAMES, visible_options  # noqa: E402
 from .render import export_png, render  # noqa: E402
 from .tools import (  # noqa: E402
     ArrowTool, CropTool, HighlightTool, PenTool, RectTool, SelectTool, Style, TextTool,
 )
 
 KIND_ES = {"text": "Texto", "pen": "Lápiz", "highlight": "Resaltado", "arrow": "Flecha", "rect": "Rectángulo"}
-TOOLS = [
-    ("select", "Seleccionar"), ("text", "Texto"), ("highlight", "Resaltar"),
-    ("pen", "Lápiz"), ("arrow", "Flecha"), ("rect", "Rectángulo"), ("crop", "Recortar"),
-]
 
 
 def alert(parent, message, detail=""):
@@ -35,7 +33,7 @@ def alert(parent, message, detail=""):
     dlg.show(parent)
 
 
-class EditorWindow(Gtk.ApplicationWindow):
+class EditorWindow(Adw.ApplicationWindow):
     def __init__(self, app, image=None, path=None):
         super().__init__(application=app, default_width=1200, default_height=780)
         self.path = path
@@ -51,17 +49,23 @@ class EditorWindow(Gtk.ApplicationWindow):
         self.set_title(self._title())
 
         self.canvas = Canvas(self.doc)
+        self.canvas.on_zoom = self._on_zoom
         self.select_tool = SelectTool(self.doc, self.history, self.style, self.on_change)
 
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        root.append(self._build_toolbar())
+        view = Adw.ToolbarView()
+        view.add_top_bar(self._build_header())
         body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        body.append(self._build_palette())
+        center = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
         sw = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
+        sw.add_css_class("canvas-area")
         sw.set_child(self.canvas)
-        body.append(sw)
+        center.append(sw)
+        center.append(self._build_options_bar())
+        body.append(center)
         body.append(self._build_layers())
-        root.append(body)
-        self.set_child(root)
+        view.set_content(body)
+        self.set_content(view)
 
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._on_key)
@@ -69,72 +73,125 @@ class EditorWindow(Gtk.ApplicationWindow):
 
         self._set_tool("select")
         self.canvas.fit(900, 600)
+        self._on_zoom(self.canvas.zoom)
 
     # --- construcción ---
     def _title(self):
         name = os.path.basename(self.path) if self.path else "Sin título"
         return f"{name} — Editor de capturas"
 
-    def _btn(self, label, cb, tip=None):
-        b = Gtk.Button(label=label)
+    def _file_name(self):
+        return os.path.basename(self.path) if self.path else "Sin título"
+
+    def _icon_btn(self, icon, cb, tip, css=None):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip)
         b.connect("clicked", lambda *_: cb())
-        if tip:
-            b.set_tooltip_text(tip)
+        if css:
+            b.add_css_class(css)
         return b
 
-    def _build_toolbar(self):
-        bar = Gtk.Box(spacing=6, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+    def _build_header(self):
+        header = Adw.HeaderBar()
+        self.undo_btn = self._icon_btn("edit-undo-symbolic", self.undo, "Deshacer (Ctrl+Z)")
+        self.redo_btn = self._icon_btn("edit-redo-symbolic", self.redo, "Rehacer (Ctrl+Mayús+Z)")
+        undo_box = Gtk.Box(css_classes=["linked"])
+        undo_box.append(self.undo_btn)
+        undo_box.append(self.redo_btn)
+        header.pack_start(undo_box)
+
+        self.title_label = Gtk.Label(label=self._file_name(), ellipsize=3, max_width_chars=40)
+        self.title_label.add_css_class("heading")
+        header.set_title_widget(self.title_label)
+
+        menu = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="Más opciones")
+        pop = Gtk.Popover()
+        resize = Gtk.Button(label="Tamaño de la imagen…")
+        resize.add_css_class("flat")
+        resize.connect("clicked", lambda *_: (pop.popdown(), self.resize_dialog()))
+        pop.set_child(resize)
+        menu.set_popover(pop)
+        header.pack_end(menu)
+        header.pack_end(self._icon_btn("document-save-symbolic", self.save_dialog,
+                                       "Guardar como… (Ctrl+S)", "suggested-action"))
+        header.pack_end(self._icon_btn("edit-copy-symbolic", self.copy_to_clipboard,
+                                       "Copiar al portapapeles (Ctrl+C)"))
+        header.pack_end(self._icon_btn("document-open-symbolic", self.open_dialog,
+                                       "Abrir… (Ctrl+O)"))
+
+        zoom = Gtk.Box(css_classes=["linked"])
+        zoom.append(self._icon_btn("zoom-out-symbolic",
+                                   lambda: self.canvas.set_zoom(self.canvas.zoom / 1.25), "Alejar"))
+        self.zoom_btn = Gtk.Button(label="100 %", tooltip_text="Restablecer al 100 %")
+        self.zoom_btn.connect("clicked", lambda *_: self.canvas.set_zoom(1.0))
+        zoom.append(self.zoom_btn)
+        zoom.append(self._icon_btn("zoom-in-symbolic",
+                                   lambda: self.canvas.set_zoom(self.canvas.zoom * 1.25), "Acercar"))
+        header.pack_end(zoom)
+        return header
+
+    def _on_zoom(self, z):
+        self.zoom_btn.set_label(f"{round(z * 100)} %")
+
+    @staticmethod
+    def _icon_for(name):
+        theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+        for cand in TOOL_ICONS[name]:
+            if theme.has_icon(cand):
+                return cand
+        return None
+
+    def _build_palette(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.START)
+        box.add_css_class("tool-palette")
         first = None
         self._tool_buttons = {}
-        for name, label in TOOLS:
-            b = Gtk.ToggleButton(label=label)
+        for name in TOOL_NAMES:
+            icon = self._icon_for(name)
+            b = Gtk.ToggleButton(icon_name=icon) if icon else Gtk.ToggleButton(label=TOOL_LABELS[name])
+            b.set_tooltip_text(TOOL_LABELS[name])
             if first is None:
                 first = b
             else:
                 b.set_group(first)
             b.connect("toggled", self._on_tool_toggled, name)
             self._tool_buttons[name] = b
-            bar.append(b)
-        bar.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+            box.append(b)
+        return box
+
+    def _build_options_bar(self):
+        self.options_bar = Gtk.Box(spacing=24)
+        self.options_bar.add_css_class("options-bar")
+        self._opt_groups = {}
+
+        def group(key, text, widget):
+            g = Gtk.Box(spacing=8)
+            lbl = Gtk.Label(label=text)
+            lbl.add_css_class("option-label")
+            g.append(lbl)
+            g.append(widget)
+            self._opt_groups[key] = g
+            self.options_bar.append(g)
 
         self.color_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog())
         c = Gdk.RGBA()
         c.red, c.green, c.blue, c.alpha = self.style.color
         self.color_btn.set_rgba(c)
         self.color_btn.connect("notify::rgba", self._on_color)
-        bar.append(Gtk.Label(label="Color"))
-        bar.append(self.color_btn)
+        group("color", "Color", self.color_btn)
 
-        self.width_spin = Gtk.SpinButton.new_with_range(1, 60, 1)
-        self.width_spin.set_value(self.style.width)
-        self.width_spin.connect("value-changed", lambda s: setattr(self.style, "width", s.get_value()))
-        bar.append(Gtk.Label(label="Grosor"))
-        bar.append(self.width_spin)
+        self.width_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 60, 1)
+        self.width_scale.set_value(self.style.width)
+        self.width_scale.set_draw_value(True)
+        self.width_scale.set_value_pos(Gtk.PositionType.RIGHT)
+        self.width_scale.set_size_request(180, -1)
+        self.width_scale.connect("value-changed", lambda s: setattr(self.style, "width", s.get_value()))
+        group("width", "Grosor", self.width_scale)
 
         self.font_spin = Gtk.SpinButton.new_with_range(8, 200, 1)
         self.font_spin.set_value(self.style.font_size)
         self.font_spin.connect("value-changed", lambda s: setattr(self.style, "font_size", s.get_value()))
-        bar.append(Gtk.Label(label="Fuente"))
-        bar.append(self.font_spin)
-        bar.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
-
-        self.undo_btn = self._btn("Deshacer", self.undo, "Ctrl+Z")
-        self.redo_btn = self._btn("Rehacer", self.redo, "Ctrl+Mayús+Z")
-        bar.append(self.undo_btn)
-        bar.append(self.redo_btn)
-        bar.append(self._btn("Tamaño imagen…", self.resize_dialog))
-        bar.append(self._btn("−", lambda: self.canvas.set_zoom(self.canvas.zoom / 1.25), "Alejar"))
-        bar.append(self._btn("+", lambda: self.canvas.set_zoom(self.canvas.zoom * 1.25), "Acercar"))
-        bar.append(self._btn("100%", lambda: self.canvas.set_zoom(1.0)))
-        spacer = Gtk.Box(hexpand=True)
-        bar.append(spacer)
-        bar.append(self._btn("Abrir…", self.open_dialog, "Ctrl+O"))
-        bar.append(self._btn("Copiar", self.copy_to_clipboard, "Ctrl+C"))
-        bar.append(self._btn("Guardar como…", self.save_dialog, "Ctrl+S"))
-
-        sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vscrollbar_policy=Gtk.PolicyType.NEVER)
-        sw.set_child(bar)
-        return sw
+        group("font", "Tamaño de fuente", self.font_spin)
+        return self.options_bar
 
     def _build_layers(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, width_request=260)
@@ -158,6 +215,7 @@ class EditorWindow(Gtk.ApplicationWindow):
         if not self._tool_buttons[name].get_active():
             self._tool_buttons[name].set_active(True)
             return
+        self._apply_options(name)
         args = (self.doc, self.history, self.style)
         if name == "select":
             tool = self.select_tool
@@ -168,6 +226,12 @@ class EditorWindow(Gtk.ApplicationWindow):
                    "rect": RectTool, "crop": CropTool}[name]
             tool = cls(*args, on_change=self.on_change)
         self.canvas.set_tool(tool)
+
+    def _apply_options(self, name):
+        opts = visible_options(name)
+        for key, g in self._opt_groups.items():
+            g.set_visible(key in opts)
+        self.options_bar.set_visible(bool(opts))
 
     def _on_color(self, btn, _p):
         c = btn.get_rgba()
@@ -340,6 +404,7 @@ class EditorWindow(Gtk.ApplicationWindow):
         self.history = History(self.doc)
         self.select_tool = SelectTool(self.doc, self.history, self.style, self.on_change)
         self.set_title(self._title())
+        self.title_label.set_label(self._file_name())
         self._set_tool(self._tool_name)
         self.canvas.fit(900, 600)
         self.on_change()
